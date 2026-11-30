@@ -8,10 +8,10 @@
     "start": "tsx src/server.ts"
   },
   "dependencies": {
-    "@atproto/lex": "^0.6.1",
-    "@atproto/lex-space": "^0.0.1",
-    "@atproto/oauth-client-node": "^0.5.19",
-    "@bsky/space-sync": "*",
+    "@atproto/lex": "^0.8.0",
+    "@atproto/lex-space": "^0.1.0",
+    "@atproto/oauth-client-node": "^0.5.22",
+    "@bsky/jetstream-spaces": "*",
     "dotenv": "^18.0.10"
   },
   "devDependencies": {

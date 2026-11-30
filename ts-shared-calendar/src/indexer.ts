@@ -1,4 +1,4 @@
-import { MemoryCursorStore, SpaceSyncIndexer, SpaceSyncStream } from '@bsky/space-sync'
+import { MemoryCursorStore, SpaceSyncIndexer, SpaceSyncStream } from '@bsky/jetstream-spaces'
 import { calendarType, event, rsvp } from './calendar.js'
 
 type Event = { author: string; cid: string; name: string; startsAt?: string }
