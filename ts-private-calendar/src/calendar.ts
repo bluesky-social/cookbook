@@ -20,7 +20,7 @@ export async function login() {
 
 export async function openCalendar(client: Client) {
   const { spaces } = await client.call(listSpaces, {
-    spaceType: calendarType.nsid,
+    spaceType: calendarType.$spaceType,
     spaceDid: client.did,
   })
 
@@ -33,7 +33,7 @@ export async function openCalendar(client: Client) {
 
   return SpaceClient.openSpace(
     calendarType,
-    { authority: client.did, skey: 'personal' },
+    { authority: client.assertDid, skey: 'personal' },
     { agent: client.agent },
   )
 }
