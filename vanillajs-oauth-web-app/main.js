@@ -1,5 +1,22 @@
 import { BrowserOAuthClient } from '@atproto/oauth-client-browser'
-import { Agent, RichText } from '@atproto/api'
+import { Client } from '@atproto/lex-client'
+import { l } from '@atproto/lex-schema'
+import { detectFacets } from './facets.js'
+
+// Schemas for the XRPC queries this app calls. With a build step, these would
+// be generated from the published Lexicons by the `lex` CLI from @atproto/lex
+// (`lex install` + `lex build`). Here they're declared by hand, covering just
+// the output fields the app uses.
+const getSession = l.query(
+	'com.atproto.server.getSession',
+	l.params(),
+	l.jsonPayload({ did: l.string({ format: 'did' }), handle: l.string({ format: 'handle' }) }),
+);
+const resolveHandle = l.query(
+	'com.atproto.identity.resolveHandle',
+	l.params({ handle: l.string({ format: 'handle' }) }),
+	l.jsonPayload({ did: l.string({ format: 'did' }) }),
+);
 
 function buildClientID() {
 	const isLocal = ["localhost", "127.0.0.1"].includes(window.location.hostname);
@@ -15,7 +32,8 @@ function buildClientID() {
 const clientId = buildClientID();
 
 let oac; // undefined | BrowserOAuthClient
-let agent; // undefined | Agent   (gets assigned after successful auth)
+let session; // undefined | OAuthSession   (gets assigned after successful auth)
+let client; // undefined | Client   (gets assigned after successful auth)
 
 // If there was an existing OAuth session, we restore it.
 // Otherwise, we present the login UI to the user.
@@ -36,7 +54,7 @@ async function init() {
 	}
 
 	document.getElementById("logout-nav").onclick = function() {
-		oac.revoke(agent.did);
+		oac.revoke(client.did);
 		window.location.reload();
 	}
 
@@ -49,22 +67,19 @@ async function init() {
 		const result = await oac.init();
 
 		if (result) {
-			const { session, state } = result
+			const { state } = result
+			session = result.session
 			if (state != null) {
 				console.log(`${session.sub} was successfully authenticated (state: ${state})`)
 			} else {
 				console.log(`${session.sub} was restored (last active session)`)
 			}
 
-			agent = new Agent(session);
+			client = new Client(session);
 
-			const res = await agent.com.atproto.server.getSession();
-			if (!res.success) {
-				console.log("getSession failed", res);
-				throw new Error(JSON.stringify(res));
-			}
+			const { handle } = await client.call(getSession, {});
 
-			document.getElementById("welcome-message").innerText = `@${res.data.handle}`;
+			document.getElementById("welcome-message").innerText = `@${handle}`;
 			document.getElementById("post-container").style.display = "inherit"; // unhide
 			document.getElementById("logout-nav").style.display = "inherit"; // unhide
 		} else { // there is no existing session
@@ -100,34 +115,29 @@ async function doPost(message) {
 	const postButton = document.getElementById("post-button");
 	postButton.setAttribute("aria-busy", "true");
 
-	const rt = new RichText({text: message});
-	await rt.detectFacets(agent);
-
-	let res;
+	let atUri;
 	try {
-		res = await agent.com.atproto.repo.createRecord({
-			repo: agent.did,
-			collection: 'app.bsky.feed.post',
-			record: {
-				$type: 'app.bsky.feed.post',
-				text: message,
-				facets: rt.facets,
-				createdAt: new Date().toISOString(),
-			},
+		// Detect mentions, links and hashtags. Mentioned handles are resolved to DIDs via the user's PDS.
+		const facets = await detectFacets(message, async (handle) => {
+			const { did } = await client.call(resolveHandle, { handle });
+			return did;
 		});
 
-		if (!res.success) {
-			throw new Error(JSON.stringify(res));
-		}
+		const res = await client.createRecord({
+			$type: 'app.bsky.feed.post',
+			text: message,
+			facets,
+			createdAt: new Date().toISOString(),
+		});
+		atUri = res.body.uri;
 	} catch (err) {
 		document.getElementById("post-form-error").innerText = `${err}`;
 		postButton.removeAttribute("aria-busy");
 		return;
 	}
 
-	const atUri = res.data.uri;
 	const [uriRepo, uriCollection, uriRkey] = atUri.split('/').slice(2);
-	const pdsHost = (await agent.sessionManager.getTokenInfo()).aud;
+	const pdsHost = (await session.getTokenInfo()).aud;
 
 	// hide the "post" screen
 	postButton.removeAttribute("aria-busy");

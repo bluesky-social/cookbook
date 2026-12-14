@@ -31,12 +31,14 @@ sed s/EXAMPLE.COM/my-real-hostname.com/g oauth-client-metadata.example.json > oa
 
 ## How it Works
 
-The implementation is very simple, contained entirely within `index.html` and `main.js`. The OAuth client is configured per the [API documentation](https://github.com/bluesky-social/atproto/tree/main/packages/oauth/oauth-client-browser#readme), with `bsky.social` set as the handle resolution service (which has some [privacy implications](https://github.com/bluesky-social/atproto/tree/main/packages/oauth/oauth-client-browser#handle-resolver)).
+The implementation is very simple, contained entirely within `index.html`, `main.js` and `facets.js`. The OAuth client is configured per the [API documentation](https://github.com/bluesky-social/atproto/tree/main/packages/oauth/oauth-client-browser#readme), with `bsky.social` set as the handle resolution service (which has some [privacy implications](https://github.com/bluesky-social/atproto/tree/main/packages/oauth/oauth-client-browser#handle-resolver)).
 
 The user initiates login by entering their handle. The OAuth SDK resolves the handle and locates the user's PDS, and then redirects the user to the PDS's login page.
 
 The PDS UI will prompt the user to authorize the app to access their account, under the set of [scopes](https://atproto.com/specs/oauth#authorization-scopes) initially requested. If the user accepts, then they'll be redirected back to the application.
 
-Once the OAuth session is established, an `@atproto/api` Agent is instantiated, allowing API requests to be made using the OAuth credentials. In this example, it's used to create a Bluesky post record - see the `doPost()` function.
+Once the OAuth session is established, a `Client` from [`@atproto/lex`](https://www.npmjs.com/package/@atproto/lex) is instantiated, allowing API requests to be made using the OAuth credentials. In this example, it's used to create a Bluesky post record - see the `doPost()` function.
+
+Because there's no build step, the app imports the lex runtime packages (`@atproto/lex-client` and `@atproto/lex-schema`) directly from [esm.sh](https://esm.sh), and declares the schemas for the two XRPC queries it calls (`com.atproto.server.getSession` and `com.atproto.identity.resolveHandle`) by hand at the top of `main.js`. In a project with a bundler, you'd generate these from the published Lexicons with the `lex` CLI instead. Mentions, links and hashtags in the post text are turned into rich text facets by the small helper in `facets.js`.
 
 The rest of the code is just glue to hook things up to the UI elements.

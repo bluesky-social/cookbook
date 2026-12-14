@@ -1,4 +1,4 @@
-import { BskyAgentProvider } from '@/components/BskyAgentProvider'
+import { BskyClientProvider } from '@/components/BskyClientProvider'
 import { SessionProvider, useSession } from '@/components/SessionProvider'
 import { oauthClient } from '@/utils/oauthClient'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -10,9 +10,9 @@ export default function Layout() {
   return (
     <SessionProvider client={oauthClient}>
       <QueryClientProvider client={queryClient}>
-        <BskyAgentProvider>
+        <BskyClientProvider>
           <RootNavigator />
-        </BskyAgentProvider>
+        </BskyClientProvider>
       </QueryClientProvider>
     </SessionProvider>
   )

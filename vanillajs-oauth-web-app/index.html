@@ -16,15 +16,17 @@
 	</style>
 	<title>atproto OAuth Browser Client Example</title>
 	<!--
-		@atproto/api uses ?bundle-deps so esm.sh inlines its dependencies
-		(notably tlds, which it otherwise serves as a raw JSON module that
-		the browser rejects under strict MIME checking for module scripts).
+		@atproto/lex-schema is mapped to the same semver range that
+		@atproto/lex-client@0.7.4 depends on, so esm.sh serves both from the same
+		module URL and the schemas built in main.js share one copy of the library
+		with the client.
 	-->
 	<script type="importmap">
 	{
 		"imports": {
 			"@atproto/oauth-client-browser": "https://esm.sh/@atproto/oauth-client-browser@0.4.9",
-			"@atproto/api": "https://esm.sh/@atproto/api@0.20.30?bundle-deps"
+			"@atproto/lex-client": "https://esm.sh/@atproto/lex-client@0.7.4",
+			"@atproto/lex-schema": "https://esm.sh/@atproto/lex-schema@^0.4.1"
 		}
 	}
 	</script>
