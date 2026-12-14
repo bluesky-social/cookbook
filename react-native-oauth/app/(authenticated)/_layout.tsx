@@ -1,10 +1,10 @@
 import { Stack } from 'expo-router'
-import { PdsAgentProvider } from '@/components/PdsAgentProvider'
+import { PdsClientProvider } from '@/components/PdsClientProvider'
 
 export default function AuthenticatedLayout() {
   return (
-    <PdsAgentProvider>
+    <PdsClientProvider>
       <Stack screenOptions={{ headerShown: false }} />
-    </PdsAgentProvider>
+    </PdsClientProvider>
   )
 }

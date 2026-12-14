@@ -1,8 +1,11 @@
+import type { AtIdentifierString } from '@atproto/lex-schema'
 import { useQuery } from '@tanstack/react-query'
 import { Button, Image, Text, View } from 'react-native'
-import { useBskyAgent } from '@/components/BskyAgentProvider'
-import { usePdsAgent } from '@/components/PdsAgentProvider'
+import { useBskyClient } from '@/components/BskyClientProvider'
+import { usePdsClient } from '@/components/PdsClientProvider'
 import { useOAuthSession, useSession } from '@/components/SessionProvider'
+import * as app from '@/utils/lexicons/app'
+import * as com from '@/utils/lexicons/com'
 
 /**
  * Default "index" screen for authenticated users showing profile info.
@@ -49,20 +52,16 @@ function AccountInfo() {
 }
 
 function useGetSessionQuery() {
-  const agent = usePdsAgent()
+  const client = usePdsClient()
 
   return useQuery({
-    queryKey: [agent.did, 'session'] as const,
-    queryFn: async ({ signal }) => {
-      const response = await agent.com.atproto.server.getSession(undefined, {
-        signal,
-      })
-      return response.data
-    },
+    queryKey: [client.assertDid, 'session'] as const,
+    queryFn: ({ signal }) =>
+      client.call(com.atproto.server.getSession, {}, { signal }),
   })
 }
 
-function ProfileCard({ actor }: { actor: string }) {
+function ProfileCard({ actor }: { actor: AtIdentifierString }) {
   const { data } = useProfileQuery(actor)
 
   return (
@@ -93,14 +92,12 @@ function ProfileCard({ actor }: { actor: string }) {
   )
 }
 
-function useProfileQuery(actor: string) {
-  const agent = useBskyAgent()
+function useProfileQuery(actor: AtIdentifierString) {
+  const client = useBskyClient()
 
   return useQuery({
     queryKey: ['profile', actor] as const,
-    queryFn: async ({ signal }) => {
-      const response = await agent.getProfile({ actor }, { signal })
-      return response.data
-    },
+    queryFn: ({ signal }) =>
+      client.call(app.bsky.actor.getProfile, { actor }, { signal }),
   })
 }
